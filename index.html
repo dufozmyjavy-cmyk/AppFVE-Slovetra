@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Optimalizácia výroby VKZ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    canvas { cursor: pointer; }
+    .date-btn { padding:.35rem .6rem; font-size:.8rem; border-radius:.5rem; background:#f3f4f6; }
+    .date-btn:hover { background:#e5e7eb; }
+    .active-today    { background:#2563eb !important; color:#fff !important; }
+    .active-tomorrow { background:#16a34a !important; color:#fff !important; }
+    .active-dayafter { background:#f59e0b !important; color:#111827 !important; }
+    .status-box { display:none; border:2px solid #ef4444; background:#fff; color:#111827; padding:4px 10px; border-radius:0.5rem; font-size:.8rem; }
+    .status-box.show { display:inline-flex; align-items:center; gap:.5rem; }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-3 sm:p-5 flex flex-col items-center">
+
+  <div class="w-full max-w-4xl bg-white rounded-xl shadow-2xl p-3 sm:p-5 mb-3">
+    <div class="flex items-center justify-between gap-4 flex-wrap">
+      <div class="flex items-center gap-3">
+        <!-- Logo s fallbackom -->
+        <img alt="Slovetra logo" class="h-7 sm:h-8"
+             src="data:image/jpeg;base64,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"
+             onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22180%22 height=%2240%22 viewBox=%220 0 180 40%22%3E%3Crect width=%22180%22 height=%2240%22 fill=%22white%22/%3E%3Cg%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%2218%22 fill=%22%235ea37c%22/%3E%3Cpath d=%22M20 10c-6 6-7 13 0 20c7-5 10-13 0-20z%22 fill=%22white%22/%3E%3C/g%3E%3Ctext x=%2244%22 y=%2226%22 font-family=%22Arial,Inter,sans-serif%22 font-size=%2220%22 fill=%22%235ea37c%22%3ESlovetra%3C/text%3E%3C/svg%3E';">
+        <h1 class="text-xl sm:text-2xl font-bold text-gray-800">Optimalizácia výroby VKZ</h1>
+      </div>
+      <button id="btnHowTo" class="px-3 py-1 rounded bg-slate-800 text-white text-xs sm:text-sm hover:bg-slate-900">
+        Návod pre kolegov
+      </button>
+    </div>
+
+    <p id="dateDisplay" class="text-gray-500 text-xs sm:text-sm mb-3 text-center font-semibold">Dáta pre:</p>
+    <p class="text-gray-600 text-sm mb-3 text-center">
+      Po 14:00 sa predvolí zajtrajšok. Ak OKTE pre zajtrajšok nie je, automaticky sa použijú <b>dnešné</b> ceny (bez simulácií).
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 mb-4">
+      <div class="flex flex-col">
+        <label for="location" class="text-xs sm:text-sm font-medium text-gray-700 mb-1">Lokalita</label>
+        <select id="location" class="p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white text-sm">
+          <option value="Slovetra">Slovetra</option>
+          <option value="Prašník">Prašník</option>
+          <option value="Agroracio">Agroracio</option>
+        </select>
+      </div>
+      <div class="flex flex-col">
+        <label for="panelCount" class="text-xs sm:text-sm font-medium text-gray-700 mb-1">Počet panelov</label>
+        <input id="panelCount" type="number" value="520" class="p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
+      </div>
+      <div class="flex flex-col">
+        <label for="panelWattage" class="text-xs sm:text-sm font-medium text-gray-700 mb-1">Výkon panelu (Wp)</label>
+        <input id="panelWattage" type="number" value="410" class="p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mb-4">
+      <div class="flex flex-col">
+        <label for="forecastDate" class="text-xs sm:text-sm font-medium text-gray-700 mb-1">Dátum predpovede / deň dodávky</label>
+        <select id="forecastDate" class="p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white text-sm"></select>
+        <div class="flex gap-2 mt-2">
+          <button id="btnToday"    class="date-btn">Dnes</button>
+          <button id="btnTomorrow" class="date-btn">Zajtra</button>
+          <button id="btnDayAfter" class="date-btn">Pozajtra — len predpoveď výroby</button>
+        </div>
+      </div>
+
+      <div class="flex flex-col">
+        <label class="text-sm font-medium text-gray-700 mb-2">Dĺžka výrobného cyklu (hodiny) &amp; spotreba</label>
+        <div class="flex flex-col gap-2">
+          <div class="flex flex-wrap gap-2 items-end">
+            <div id="duration-buttons" class="flex flex-wrap gap-2">
+              <button data-duration="4" class="duration-btn px-3 py-1 rounded-lg font-bold shadow-md bg-blue-600 text-white scale-105 text-sm">4 hodín</button>
+              <button data-duration="6" class="duration-btn px-3 py-1 rounded-lg font-bold shadow-md bg-gray-200 text-gray-700 hover:bg-gray-300 text-sm">6 hodín</button>
+              <button data-duration="8" class="duration-btn px-3 py-1 rounded-lg font-bold shadow-md bg-gray-200 text-gray-700 hover:bg-gray-300 text-sm">8 hodín</button>
+            </div>
+            <input id="customDuration" type="number" min="1" max="24" placeholder="Vlastný čas"
+                   class="w-[140px] p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm text-center">
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="consumptionKw" class="text-xs text-gray-700">Spotreba počas cyklu (kW ≈ kWh/hod):</label>
+            <input id="consumptionKw" type="number" step="10" min="0" value="250"
+                   class="w-[140px] p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm text-right">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-col md:flex-row items-start md:items-center gap-3 mb-4">
+      <label class="inline-flex items-center gap-2 text-sm">
+        <input id="autoOkteToggle" type="checkbox" class="rounded border-gray-300" checked>
+        <span>Automaticky načítať z OKTE (po 14:00)</span>
+      </label>
+      <button id="btnRefreshOkte" class="px-3 py-1 rounded bg-emerald-600 text-white text-sm hover:bg-emerald-700">Obnoviť ceny z OKTE</button>
+      <button id="btnOpenOkte" class="px-3 py-1 rounded bg-blue-600 text-white text-sm hover:bg-blue-700">1) Stiahnuť XLS z OKTE</button>
+      <label class="px-3 py-1 rounded bg-indigo-600 text-white text-sm hover:bg-indigo-700 cursor-pointer">
+        2) Pripojiť uložený XLS
+        <input type="file" id="okteFile" accept=".xlsx,.xls" class="hidden">
+      </label>
+      <button id="btnExportXlsx" class="px-3 py-1 rounded bg-violet-600 text-white text-sm hover:bg-violet-700">Exportovať aktuálne ceny do XLSX</button>
+      <span id="autoOkteStatus" class="status-box"></span>
+    </div>
+
+    <p id="file-status" class="text-xs text-gray-500 mt-1"></p>
+  </div>
+
+  <div id="loading" class="hidden w-full max-w-4xl p-4 bg-white rounded-xl shadow-2xl text-center text-sm text-gray-500">Načítavam dáta...</div>
+  <div id="error-message" class="hidden w-full max-w-4xl p-4 bg-red-100 text-red-700 rounded-xl text-center text-sm"></div>
+
+  <div id="results-container" class="hidden w-full max-w-4xl bg-white rounded-xl shadow-2xl p-3 sm:p-5">
+    <h2 class="text-lg sm:text-xl font-bold text-gray-800 mb-2 text-center">Prehľad Optimálnych Časových Okien</h2>
+
+    <div class="overflow-x-auto mb-3">
+      <table class="min-w-full bg-white rounded-lg overflow-hidden border border-gray-200 text-xs">
+        <thead class="bg-blue-600 text-white">
+          <tr class="text-left font-semibold uppercase tracking-wider">
+            <th class="p-2 rounded-tl-lg">Lokalita</th>
+            <th class="p-2">Dátum</th>
+            <th class="p-2">Dĺžka</th>
+            <th class="p-2">Začiatok</th>
+            <th class="p-2">Koniec</th>
+            <th class="p-2">Predpoklad FVE</th>
+            <th class="p-2">Priemerná cena</th>
+            <th class="p-2 rounded-tr-lg">Úspora</th>
+          </tr>
+        </thead>
+        <tbody id="results-table-body" class="divide-y divide-gray-200"></tbody>
+      </table>
+    </div>
+
+    <h3 id="cost-header" class="text-base sm:text-lg font-bold text-gray-800 mt-6 mb-2 text-center">
+      Prehľad nákladov pri spotrebe 250 kWh/hod
+    </h3>
+    <div id="cost-summary" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+      <div class="bg-gray-100 rounded-lg p-4 text-center">
+        <p class="text-sm font-semibold text-gray-700 mb-1">Náklady bez FVE</p>
+        <p id="cost-without-fve" class="text-lg font-bold text-red-600">--</p>
+        <p class="text-xs text-gray-500">(pri optimálnom čase)</p>
+      </div>
+      <div class="bg-gray-100 rounded-lg p-4 text-center">
+        <p class="text-sm font-semibold text-gray-700 mb-1">Náklady s FVE</p>
+        <p id="cost-with-fve" class="text-lg font-bold text-green-600">--</p>
+        <p class="text-xs text-gray-500">(pri optimálnom čase)</p>
+      </div>
+      <div class="bg-gray-100 rounded-lg p-4 text-center">
+        <p id="cost-at-7am-label" class="text-sm font-semibold text-gray-700 mb-1">Náklady pri štarte o 7:00</p>
+        <p id="cost-at-7am" class="text-lg font-bold text-orange-500">--</p>
+        <p class="text-xs text-gray-500">(pre zvolenú dĺžku)</p>
+      </div>
+    </div>
+
+    <h3 class="text-base sm:text-lg font-bold text-gray-800 mt-6 mb-2 text-center">Prehľad FVE výroby a nákladov v optimálnom okne</h3>
+    <div id="daily-summary" class="grid grid-cols-2 lg:grid-cols-6 gap-4 mb-4">
+      <div class="bg-gray-100 rounded-lg p-4 text-center">
+        <p class="text-sm font-semibold text-gray-700 mb-1">Celková výroba FVE (okno)</p>
+        <p id="totalDailyProductionDisplay" class="text-lg font-bold text-blue-600">--</p>
+        <p class="text-xs text-gray-500">(kWh)</p>
+      </div>
+      <div class="bg-gray-100 rounded-lg p-4 text-center">
+        <p class="text-sm font-semibold text-gray-700 mb-1">Reálna hodnota FVE (okno)</p>
+        <p id="realValueDisplay" class="text-lg font-bold text-purple-600">--</p>
+        <p class="text-xs text-gray-500">(€)</p>
+      </div>
+      <div class="bg-gray-100 rounded-lg p-4 text-center">
+        <p class="text-sm font-semibold text-gray-700 mb-1">Nakúpené kWh (okno)</p>
+        <p id="purchasedKwhDisplay" class="text-lg font-bold text-red-600">--</p>
+        <p class="text-xs text-gray-500">(pre okno)</p>
+      </div>
+      <div class="bg-gray-100 rounded-lg p-4 text-center">
+        <p class="text-sm font-semibold text-gray-700 mb-1">Reálna hodnota nákupu (okno)</p>
+        <p id="purchaseValueDisplay" class="text-lg font-bold text-orange-600">--</p>
+        <p class="text-xs text-gray-500">(pre okno)</p>
+      </div>
+      <div class="bg-gray-100 rounded-lg p-4 text-center">
+        <p class="text-sm font-semibold text-gray-700 mb-1">Prebytok FVE (okno)</p>
+        <p id="surplusKwhDisplay" class="text-lg font-bold text-teal-600">--</p>
+        <p class="text-xs text-gray-500">(kWh)</p>
+      </div>
+      <div class="bg-gray-100 rounded-lg p-4 text-center">
+        <p class="text-sm font-semibold text-gray-700 mb-1">Hodnota prebytku (okno)</p>
+        <p id="surplusValueDisplay" class="text-lg font-bold text-emerald-700">--</p>
+        <p class="text-xs text-gray-500">(€ podľa SELL aditíva)</p>
+      </div>
+    </div>
+
+    <!-- Podrobnosti optimálneho okna -->
+    <div id="optimal-window-details" class="hidden w-full bg-white rounded-xl shadow-lg p-3 sm:p-5 mt-2">
+      <h3 class="text-base sm:text-lg font-bold text-gray-800 mb-2 text-center">Podrobnosti optimálneho okna (hodinovo)</h3>
+      <div class="overflow-x-auto">
+        <table class="min-w-full bg-white rounded-lg overflow-hidden border border-gray-200 text-xs">
+          <thead class="bg-emerald-600 text-white">
+            <tr class="text-left font-semibold uppercase tracking-wider">
+              <th class="p-2 rounded-tl-lg">Čas</th>
+              <th class="p-2">Cena OKTE (€/MWh)</th>
+              <th class="p-2">Nákup (€/MWh)</th>
+              <th class="p-2 rounded-tr-lg">Predaj (€/MWh)</th>
+            </tr>
+          </thead>
+          <tbody id="optimal-window-table" class="divide-y divide-gray-200"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3 class="text-base sm:text-lg font-bold text-gray-800 mt-6 mb-2 text-center">Prehľad celodennej FVE výroby a jej hodnoty</h3>
+    <div id="full-day-summary" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+      <div class="bg-gray-100 rounded-lg p-4 text-center">
+        <p class="text-sm font-semibold text-gray-700 mb-1">Celková denná výroba FVE</p>
+        <p id="fullDayProductionDisplay" class="text-lg font-bold text-blue-600">--</p>
+        <p class="text-xs text-gray-500">(za celý deň)</p>
+      </div>
+      <div class="bg-gray-100 rounded-lg p-4 text-center">
+        <p class="text-sm font-semibold text-gray-700 mb-1">Hodnota dennej výroby FVE</p>
+        <p id="fullDayValueDisplay" class="text-lg font-bold text-purple-600">--</p>
+        <p class="text-xs text-gray-500">(podľa cien OKTE)</p>
+      </div>
+      <div class="bg-gray-100 rounded-lg p-4 text-center">
+        <p class="text-sm font-semibold text-gray-700 mb-1">Celodenný prebytok FVE (mimo okno)</p>
+        <p id="fullDaySurplusKwhDisplay" class="text-lg font-bold text-teal-700">--</p>
+        <p class="text-xs text-gray-500">(kWh)</p>
+      </div>
+      <div class="bg-gray-100 rounded-lg p-4 text-center">
+        <p class="text-sm font-semibold text-gray-700 mb-1">Hodnota celodenného prebytku (mimo okno)</p>
+        <p id="fullDaySurplusValueDisplay" class="text-lg font-bold text-emerald-800">--</p>
+        <p class="text-xs text-gray-500">(€ podľa SELL aditíva)</p>
+      </div>
+    </div>
+
+    <h3 class="text-base sm:text-lg font-bold text-gray-800 mt-4 mb-2 text-center">Vizualizácia Predpovede</h3>
+    <div class="flex flex-col gap-3">
+      <div class="w-full">
+        <h4 class="text-sm font-semibold text-gray-700 mb-1 text-center">5-dňová predpoveď: GHI/POA, Teplota a Oblačnosť</h4>
+        <p class="text-xs text-gray-500 text-center mb-2">Zdroj: OpenWeatherMap API</p>
+        <div class="h-48 sm:h-64"><canvas id="fiveDayForecastChart"></canvas></div>
+      </div>
+      <div class="w-full">
+        <h4 class="text-sm font-semibold text-gray-700 mb-1 text-center">Kombinovaný graf: Predpoklad FVE a Ceny OKTE</h4>
+        <p class="text-xs text-gray-500 text-center mb-2">Zdroj: OpenWeatherMap API a OKTE/XLS</p>
+        <div class="h-48 sm:h-64"><canvas id="combinedChart"></canvas></div>
+      </div>
+      <div id="hourly-details" class="hidden w-full bg-gray-50 rounded-lg p-4 shadow-inner border border-gray-200 text-sm">
+        <h4 class="font-bold text-gray-800 mb-2">Detaily pre hodinu: <span id="detail-hour"></span></h4>
+        <div class="grid grid-cols-2 gap-2">
+          <p class="text-gray-600"><strong>Cena:</strong> <span id="detail-price"></span> €/MWh</p>
+          <p class="text-gray-600"><strong>Predpoklad FVE:</strong> <span id="detail-production"></span> kWh</p>
+          <p class="text-gray-600"><strong>Slnečný svit:</strong> <span id="detail-ghi"></span> W/m²</p>
+          <p class="text-gray-600"><strong>Oblačnosť:</strong> <span id="detail-clouds"></span> %</p>
+          <p class="text-gray-600"><strong>Teplota:</strong> <span id="detail-temp"></span> °C</p>
+          <p class="text-gray-600" id="detail-additives" style="grid-column: span 2 / span 2;"></p>
+        </div>
+      </div>
+      <div class="w-full">
+        <h4 class="text-sm font-semibold text-gray-700 mb-1 text-center">Predpoklad FVE (kWh)</h4>
+        <div class="h-48 sm:h-64"><canvas id="productionChart"></canvas></div>
+      </div>
+      <div class="w-full">
+        <h4 class="text-sm font-semibold text-gray-700 mb-1 text-center">Spotové Ceny OKTE (€/MWh)</h4>
+        <div class="h-48 sm:h-64"><canvas id="priceChart"></canvas></div>
+      </div>
+      <div class="w-full">
+        <h4 class="text-sm font-semibold text-gray-700 mb-1 text-center">Predpokladaný Slnečný Svit (GHI/POA)</h4>
+        <div class="h-48 sm:h-64"><canvas id="irradianceChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="w-full max-w-4xl text-center text-xs text-gray-500 mt-6">
+    ® Created by Dušan Michalec ⚡ energetik ⚡
+  </footer>
+
+  <!-- Návod -->
+  <div id="howtoModal" class="fixed inset-0 hidden items-center justify-center z-50" style="background: rgba(0,0,0,.5);">
+    <div class="bg-white rounded-xl shadow-2xl w-[92%] max-w-xl p-5">
+      <div class="flex items-start justify-between">
+        <h3 class="text-lg font-bold">Ako načítať ceny OKTE</h3>
+        <button id="btnHowToClose" class="text-gray-500 hover:text-gray-700">✕</button>
+      </div>
+      <ol class="list-decimal pl-5 mt-3 text-sm space-y-2">
+        <li>Vyberte <strong>dátum</strong> (po 14:00 sa predvolí zajtrajšok).</li>
+        <li>Ak pre zajtrajšok nie sú dáta, systém automaticky použije <strong>dnešné</strong> OKTE.</li>
+        <li>Keď OKTE vôbec neodpovedá (CORS/sieť), použite manuálne: <strong>1) Stiahnuť XLS z OKTE</strong> + <strong>2) Pripojiť uložený XLS</strong>.</li>
+      </ol>
+      <div class="text-right mt-4">
+        <button id="btnHowToOk" class="px-3 py-1 rounded bg-slate-800 text-white text-sm hover:bg-slate-900">Rozumiem</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ======= ADITÍVÁ (LEN SLOVETRA) ======= */
+const BUY_ADDITIVE_EUR_PER_MWH  =  7.12;   // + k nákupu
+const SELL_ADDITIVE_EUR_PER_MWH = -2.00;   // + k predaju (prebytok)
+/* ====================================== */
+
+const openWeatherApiKey = 'a5d716bd18676dac56d7ee9f3c09c30c';
+const AUTO_FETCH_AFTER_HOUR = 14;
+
+/* Slovetra – fyzika panelov/invertor */
+const SLOVETRA_CONF = {
+  lat: 48.7403864, lon: 17.8238408,
+  tiltDeg: 8, azNdeg: 172,
+  panelCount: 520, panelWp: 410,
+  inverterAcKw: 200, nmot: 43, gamma: -0.0034
+};
+
+/* Lokality – ostatné ostávajú pôvodne */
+const locations = {
+  'Slovetra': { lat: SLOVETRA_CONF.lat, lon: SLOVETRA_CONF.lon, totalKw: 200 },
+  'Prašník':  { lat: 48.65, lon: 17.69, totalKw: 191 },
+  'Agroracio':{ lat: 48.68, lon: 17.37, totalKw: 150 }
+};
+const fveSystemParams = { panelWattage: 410, efficiency: 0.2059, tempCoefficient: -0.004, refTemp: 25, performanceRatio: 0.75 };
+
+/* Proxies na čítanie OKTE JSON (CORS fallback) */
+const PROXIES = [
+  { name:'direct',    wrap:(u)=>u },
+  { name:'r.jina.ai', wrap:(u)=>`https://r.jina.ai/${u.startsWith('https://')?'':'https://'}${u.replace(/^https?:\/\//,'')}` },
+  { name:'allorigins',wrap:(u)=>`https://api.allorigins.win/raw?url=${encodeURIComponent(u)}` },
+];
+
+/* Stav */
+let userPickedDate = false;
+let oktePricesFromXlsx = null;
+const okteCache = {};      // { 'YYYY-MM-DD': number[24] }
+let forceOkteFetchNext=false;
+
+let myProductionChart=null, myPriceChart=null, myIrradianceChart=null, myCombinedChart=null, myFiveDayForecastChart=null;
+let allForecastData={}, processedFiveDayData=[], hourlyProductionData=[];
+
+/* ===== Helpery ===== */
+
+/* ===== Loading anim ===== */
+let __loadingAnimTimer = null;
+function startLoadingAnim(){
+  const el = document.getElementById('loading-anim');
+  if (!el) return;
+  clearInterval(__loadingAnimTimer);
+  let on = true;
+  __loadingAnimTimer = setInterval(()=>{
+    on = !on;
+    el.textContent = on ? '⚡🏭' : '🏭⚡';
+    el.style.opacity = on ? '1' : '0.35';
+  }, 500);
+}
+function stopLoadingAnim(){
+  clearInterval(__loadingAnimTimer);
+  __loadingAnimTimer = null;
+  const el = document.getElementById('loading-anim');
+  if (el){ el.textContent = '⚡🏭'; el.style.opacity = '1'; }
+}
+
+function isValid24(arr){ return Array.isArray(arr) && arr.length===24 && arr.every(v=>Number.isFinite(v)); }
+function toNum(v){ const n = typeof v==="string" ? parseFloat(v.replace(',', '.')) : v; return Number.isFinite(n) ? n : 0; }
+function fmtEUR(n){ return (Number.isFinite(n) ? n : 0).toFixed(2) + " €"; }
+function ymd(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${dd}`;}
+function todayYmd(){return ymd(new Date());}
+function tomorrowYmd(){const t=new Date(); t.setDate(t.getDate()+1); return ymd(t);}
+function dayAfterYmd(){const t=new Date(); t.setDate(t.getDate()+2); return ymd(t);}
+function setOkteStatus(msg){ const el=document.getElementById('autoOkteStatus'); if(msg&&msg.trim()){ el.textContent=msg; el.classList.add('show'); } else { el.textContent=''; el.classList.remove('show'); } }
+function setActiveDateBtn(which){
+  const bT=document.getElementById('btnToday'), bTm=document.getElementById('btnTomorrow'), bA=document.getElementById('btnDayAfter');
+  [bT,bTm,bA].forEach(b=>b.classList.remove('active-today','active-tomorrow','active-dayafter'));
+  if(which==='today') bT.classList.add('active-today');
+  if(which==='tomorrow') bTm.classList.add('active-tomorrow');
+  if(which==='dayafter') bA.classList.add('active-dayafter');
+}
+function populateDateSelectorStatic(){
+  const sel=document.getElementById('forecastDate');
+  sel.innerHTML='';
+  [todayYmd(),tomorrowYmd(),dayAfterYmd()].forEach(d=>{
+    const o=document.createElement('option'); o.value=d; o.textContent=new Date(d).toLocaleDateString('sk-SK'); sel.appendChild(o);
+  });
+  if (!userPickedDate && new Date().getHours()>=AUTO_FETCH_AFTER_HOUR) sel.value=tomorrowYmd();
+  highlightDateButtonsBySelect();
+}
+function highlightDateButtonsBySelect(){
+  const sel=document.getElementById('forecastDate').value;
+  if (sel===todayYmd()) setActiveDateBtn('today');
+  else if (sel===tomorrowYmd()) setActiveDateBtn('tomorrow');
+  else if (sel===dayAfterYmd()) setActiveDateBtn('dayafter');
+  else setActiveDateBtn(null);
+}
+function getSelectedDate(){ return document.getElementById('forecastDate').value; }
+function getSelectedDuration(){
+  const activeBtn=document.querySelector('.duration-btn.bg-blue-600'); const custom=document.getElementById('customDuration').value;
+  if (activeBtn) return parseInt(activeBtn.dataset.duration);
+  if (custom && custom>0 && custom<=24) return parseInt(custom);
+  return 4;
+}
+function clearCustomInput(){ const ci=document.getElementById('customDuration'); ci.value=''; ci.classList.remove('border-blue-500','ring-2'); ci.classList.add('border-gray-300'); }
+function activateButton(btn){
+  document.querySelectorAll('.duration-btn').forEach(b=>{ b.classList.remove('bg-blue-600','text-white','scale-105'); b.classList.add('bg-gray-200','text-gray-700','hover:bg-gray-300'); });
+  btn.classList.remove('bg-gray-200','text-gray-700','hover:bg-gray-300'); btn.classList.add('bg-blue-600','text-white','scale-105');
+}
+function getConsumptionPerHour(){
+  const v = parseFloat(document.getElementById('consumptionKw').value);
+  return Number.isFinite(v) && v>=0 ? v : 250;
+}
+
+/* ===== Slnko/POA (Slovetra) ===== */
+function deg2rad(d){ return d*Math.PI/180; }
+function dayOfYear(date){ const start=new Date(date.getFullYear(),0,0); const diff=date-start; return Math.floor(diff/86400000); }
+function solarPosition(date, latDeg, lonDeg, hour){
+  const n=dayOfYear(date), phi=deg2rad(latDeg);
+  const decl=deg2rad(23.45)*Math.sin(2*Math.PI*(284+n)/365);
+  const H=Math.PI/12*(hour-12);
+  const sinElev=Math.sin(phi)*Math.sin(decl)+Math.cos(phi)*Math.cos(decl)*Math.cos(H);
+  const elev=Math.asin(Math.max(-1,Math.min(1,sinElev)));
+  const cosAz=(Math.sin(decl)-Math.sin(elev)*Math.sin(phi))/(Math.cos(elev)*Math.cos(phi)+1e-9);
+  let az=Math.acos(Math.max(-1,Math.min(1,cosAz)));
+  if (Math.sin(H)>0) az=2*Math.PI-az;
+  return { elev, az };
+}
+function ghiToPoa(ghi, elev, az, tiltDeg, azNdeg){
+  if (elev<=0 || ghi<=0) return 0;
+  const sun={ x:Math.cos(elev)*Math.sin(az), y:Math.cos(elev)*Math.cos(az), z:Math.sin(elev) };
+  const tilt=deg2rad(tiltDeg), azp=deg2rad(azNdeg);
+  const nrm={ x:Math.sin(tilt)*Math.sin(azp), y:Math.sin(tilt)*Math.cos(azp), z:Math.cos(tilt) };
+  const zen=Math.PI/2 - elev;
+  const cosInc=Math.max(0, sun.x*nrm.x + sun.y*nrm.y + sun.z*nrm.z);
+  const poa = ghi * (cosInc/Math.max(1e-6,Math.cos(zen)));
+  return Math.max(0, poa);
+}
+function calculateFveProduction(hourData, hour, totalPanelWattage){
+  const locName=document.getElementById('location').value;
+  if (locName==='Slovetra'){
+    const dateStr=getSelectedDate()||todayYmd(); const date=new Date(dateStr+'T00:00:00');
+    const { elev, az } = solarPosition(date, SLOVETRA_CONF.lat, SLOVETRA_CONF.lon, hour);
+    if (elev<=0) return { production:0, ghi:0 };
+    const cloudAtt=Math.max(0.15, 1 - (hourData.clouds||0)/100);
+    const ghi_cs=1000*Math.sin(elev);
+    const ghi=Math.max(0, ghi_cs*cloudAtt);
+    const poa=ghiToPoa(ghi, elev, az, SLOVETRA_CONF.tiltDeg, SLOVETRA_CONF.azNdeg);
+
+    const dT=(SLOVETRA_CONF.nmot-20)/800; const tCell=(hourData.temp ?? 20) + poa*dT;
+    const tempFactor=1 + SLOVETRA_CONF.gamma*(tCell-25);
+
+    const nameplate_kW=(SLOVETRA_CONF.panelCount*SLOVETRA_CONF.panelWp)/1000;
+    const pr=fveSystemParams.performanceRatio;
+    const pdc_kW=(poa/1000)*nameplate_kW*pr*tempFactor;
+    const pac_kW=Math.max(0, Math.min(pdc_kW, SLOVETRA_CONF.inverterAcKw));
+    return { production: pac_kW, ghi: poa };
+  }
+  const hoursToNoon=Math.abs(hour-12), daylightHours=12;
+  const offset=(hoursToNoon/daylightHours)*Math.PI;
+  const baseGhi=Math.max(0, 1000*Math.cos(offset));
+  const cloudFactor=1-(hourData.clouds/100);
+  const ghi=baseGhi*Math.max(0.1, cloudFactor);
+  const panelTemp=(hourData.temp ?? 20) + 10;
+  const eff=fveSystemParams.efficiency*(1 + (panelTemp - fveSystemParams.refTemp)*fveSystemParams.tempCoefficient);
+  const kwh=(ghi/1000)*(totalPanelWattage/1000)*fveSystemParams.performanceRatio*(eff/fveSystemParams.efficiency);
+  return { production:Math.max(0,kwh), ghi };
+}
+
+/* ===== Aditíva len pre Slovetru ===== */
+function useAdditives(){ return document.getElementById('location').value==='Slovetra'; }
+function buyPrice(p){ return useAdditives()? (p + BUY_ADDITIVE_EUR_PER_MWH) : p; }
+function sellPrice(p){ return useAdditives()? (p + SELL_ADDITIVE_EUR_PER_MWH): p; }
+
+/* ===== OKTE API ===== */
+function okteDamUrl(dateStr){ const d=encodeURIComponent(dateStr); return `https://isot.okte.sk/api/v1/dam/results?deliveryDayFrom=${d}&deliveryDayTo=${d}`; }
+async function fetchJsonWithFallbacks(url){
+  let lastErr=null;
+  for (const p of PROXIES){
+    try{
+      const resp=await fetch(p.wrap(url), {cache:'no-store'});
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const txt=await resp.text();
+      return JSON.parse(txt);
+    }catch(e){ lastErr=e; }
+  }
+  throw lastErr || new Error('Network/CORS error');
+}
+function quartersToHourlyLocalAverage(items, dateStr){
+  const buckets=Array.from({length:24},()=>[]);
+  for (const it of items){
+    if (!it.deliveryStart || typeof it.price!=='number') continue;
+    if ((it.deliveryDay||'').startsWith(dateStr)){
+      const h=new Date(it.deliveryStart).getHours();
+      if (h>=0 && h<24) buckets[h].push(it.price);
+    }
+  }
+  const hourly=buckets.map(arr => arr.length? (arr.reduce((a,b)=>a+b,0)/arr.length) : NaN);
+  if (hourly.some(v=>!Number.isFinite(v))) throw new Error('Neúplné dáta z OKTE (chýbajú intervaly).');
+  return hourly;
+}
+async function fetchOkteHourlyPricesViaApi(dateStr){
+  const json=await fetchJsonWithFallbacks(okteDamUrl(dateStr));
+  const dayItems=json.filter(x=>(x.deliveryDay||'').startsWith(dateStr));
+  if (dayItems.length===24 && dayItems.every(x=>typeof x.price==='number')) return dayItems.map(x=>x.price);
+  return quartersToHourlyLocalAverage(dayItems, dateStr);
+}
+
+/* ===== Načítanie cien s fallbackom na dnes ===== */
+async function obtainOktePrices(selectedDate){
+  if (oktePricesFromXlsx && isValid24(oktePricesFromXlsx)){
+    const arr=oktePricesFromXlsx.map(toNum);
+    okteCache[selectedDate] = arr.slice();
+    return { prices: arr, usedDate: selectedDate, note: `OKTE ${selectedDate}: načítané z XLSX.` };
+  }
+  if (okteCache[selectedDate] && isValid24(okteCache[selectedDate])){
+    return { prices: okteCache[selectedDate], usedDate: selectedDate, note:`OKTE ${selectedDate}: načítané z cache.` };
+  }
+  try{
+    const arr = await fetchOkteHourlyPricesViaApi(selectedDate);
+    if (isValid24(arr)){ okteCache[selectedDate]=arr.slice(); return { prices: arr, usedDate:selectedDate, note:`OKTE ${selectedDate}: načítané z API.` }; }
+  }catch(e){ /* fallback */ }
+  if (selectedDate===tomorrowYmd()){
+    const today=todayYmd();
+    if (okteCache[today] && isValid24(okteCache[today])){
+      return { prices: okteCache[today], usedDate: today, note:`OKTE ${selectedDate}: nedostupné – použitý dnešok (${today}).` };
+    }
+    try{
+      const arr = await fetchOkteHourlyPricesViaApi(today);
+      if (isValid24(arr)){ okteCache[today]=arr.slice(); return { prices: arr, usedDate: today, note:`OKTE ${selectedDate}: nedostupné – použitý dnešok (${today}).` }; }
+    }catch(e){ /* nič */ }
+  }
+  return { prices: null, usedDate: null, note: `OKTE ${selectedDate}: nedostupné – použite export XLS.` };
+}
+
+/* ===== Výpočty okna — SPOTREBA JE PARAMETER ===== */
+function calculateCostsForWindow(startHour, duration, prices, productionData, consumptionPerHour){
+  let costWithoutFVE=0, costWithFVE=0, totalProduction=0, totalPurchased=0;
+  let purchaseValueWithAdds=0, realValueWithAdds=0;
+  let surplusKwh=0, surplusValueWithAdds=0;
+
+  for (let i=0;i<duration;i++){
+    const idx=startHour+i; if (idx<0 || idx>=24) continue;
+    const p=prices[idx];
+    const pBuy=buyPrice(p), pSell=sellPrice(p);
+    const prod=productionData[idx].production, cons=consumptionPerHour;
+
+    costWithoutFVE += (cons * pBuy / 1000);
+
+    const uncovered=Math.max(0, cons - prod);
+    totalPurchased += uncovered;
+    costWithFVE += (uncovered * pBuy / 1000);
+
+    const toLoad=Math.min(prod, cons);
+    const surplus=Math.max(0, prod - cons);
+    realValueWithAdds     += (toLoad * pBuy  / 1000) + (surplus * pSell / 1000);
+    purchaseValueWithAdds += (uncovered * pBuy / 1000);
+    surplusKwh            += surplus;
+    surplusValueWithAdds  += (surplus * pSell / 1000);
+
+    totalProduction += prod;
+  }
+  return {
+    costWithoutFVE, costWithFVE, savings: costWithoutFVE-costWithFVE,
+    totalProduction, totalPurchasedKwhInWindow: totalPurchased,
+    purchaseValueWithAdds, realValueWithAdds, surplusKwh, surplusValueWithAdds
+  };
+}
+
+/* ===== Grafy/Tabuľky ===== */
+function renderFiveDayForecastChart(data){
+  const labels=data.map(i=>{const d=new Date(i.dt_txt); return `${d.toLocaleDateString('sk-SK')} ${d.getHours()}:00`;});
+  const temps=data.map(i=>i.temp), clouds=data.map(i=>i.clouds), ghi=data.map(i=>i.ghi);
+  const ctx=document.getElementById('fiveDayForecastChart').getContext('2d');
+  if (myFiveDayForecastChart) myFiveDayForecastChart.destroy();
+  myFiveDayForecastChart=new Chart(ctx,{type:'line',
+    data:{labels,datasets:[
+      {label:'Teplota (°C)',data:temps,borderColor:'rgb(255,99,132)',backgroundColor:'rgba(255,99,132,.5)',tension:.4,yAxisID:'yTemp',fill:false},
+      {label:'Oblačnosť (%)',data:clouds,borderColor:'rgb(54,162,235)',backgroundColor:'rgba(54,162,235,.5)',tension:.4,yAxisID:'yClouds',fill:false},
+      {label:'Slnečný svit (GHI/POA)',data:ghi,borderColor:'rgb(249,191,57)',backgroundColor:'rgba(249,191,57,.2)',tension:.4,yAxisID:'yGhi',fill:true}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      scales:{yTemp:{type:'linear',position:'left',title:{display:true,text:'Teplota (°C)'}},
+              yClouds:{type:'linear',position:'left',grid:{drawOnChartArea:false},min:0,max:100},
+              yGhi:{type:'linear',position:'right',grid:{drawOnChartArea:false},min:0,max:1000,title:{display:true,text:'GHI (W/m²)'}},
+              x:{title:{display:true,text:'Dátum a čas'}}},
+      plugins:{legend:{display:true,position:'top'}}
+    }
+  });
+}
+function renderCombinedChart(productionData, prices, bestWindow){
+  const labels=productionData.map(i=>`${i.hour}:00`);
+  const highlight=productionData.map((it,idx)=> (bestWindow.startHour!==-1 && idx>=bestWindow.startHour && idx<bestWindow.startHour+bestWindow.duration) ? it.production : NaN );
+  const ctx=document.getElementById('combinedChart').getContext('2d');
+  if (myCombinedChart) myCombinedChart.destroy();
+  myCombinedChart=new Chart(ctx,{type:'line',
+    data:{labels,datasets:[
+      {label:'Cena (€/MWh)',data:prices,borderColor:'rgb(136,132,216)',backgroundColor:'rgba(136,132,216,.2)',tension:.4,fill:false,yAxisID:'y'},
+      {label:'Predpoklad FVE (kWh)',data:productionData.map(d=>d.production),borderColor:'rgb(130,202,157)',backgroundColor:'rgba(130,202,157,.2)',tension:.4,fill:true,yAxisID:'y1'},
+      {label:'Optimálna výroba',data:highlight,borderColor:'rgb(4,120,87)',backgroundColor:'rgba(4,120,87,.5)',tension:.4,fill:false,yAxisID:'y1',borderWidth:3,pointRadius:4}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      scales:{y:{type:'linear',position:'left',title:{display:true,text:'Cena (€/MWh)'}},
+              y1:{type:'linear',position:'right',title:{display:true,text:'Predpoklad FVE (kWh)'},grid:{drawOnChartArea:false}},
+              x:{title:{display:true,text:'Čas'}}},
+      plugins:{legend:{display:true,position:'top'}},
+      onClick:(e)=>{const pts=myCombinedChart.getElementsAtEventForMode(e,'nearest',{intersect:true},false); if(pts.length) showHourlyDetails(pts[0].index);}
+    }
+  });
+}
+function renderProductionChart(productionData){
+  const ctx=document.getElementById('productionChart').getContext('2d');
+  if (myProductionChart) myProductionChart.destroy();
+  myProductionChart=new Chart(ctx,{type:'line',
+    data:{labels:productionData.map(d=>`${d.hour}:00`),datasets:[{label:'Predpoklad FVE (kWh)',data:productionData.map(d=>d.production),borderColor:'rgb(130,202,157)',backgroundColor:'rgba(130,202,157,.2)',tension:.4,fill:true}]},
+    options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,title:{display:true,text:'Predpoklad FVE (kWh)'}},x:{title:{display:true,text:'Čas'}}},plugins:{legend:{display:false}},
+      onClick:(e)=>{const pts=myProductionChart.getElementsAtEventForMode(e,'nearest',{intersect:true},false); if(pts.length) showHourlyDetails(pts[0].index);}
+    }
+  });
+}
+function renderPriceChart(prices, productionData){
+  const ctx=document.getElementById('priceChart').getContext('2d');
+  if (myPriceChart) myPriceChart.destroy();
+  const minP=Math.min(...prices), maxP=Math.max(...prices), span=Math.max(10,maxP-minP);
+  myPriceChart=new Chart(ctx,{type:'line',
+    data:{labels:productionData.map(d=>`${d.hour}:00`),datasets:[{label:'Cena (€/MWh)',data:prices,borderColor:'rgb(136,132,216)',backgroundColor:'rgba(136,132,216,.2)',tension:.4,fill:true}]},
+    options:{responsive:true,maintainAspectRatio:false,scales:{y:{min:minP-span*0.1,max:maxP+span*0.1,title:{display:true,text:'Cena (€/MWh)'}},x:{title:{display:true,text:'Čas'}}},plugins:{legend:{display:false}},
+      onClick:(e)=>{const pts=myPriceChart.getElementsAtEventForMode(e,'nearest',{intersect:true},false); if(pts.length) showHourlyDetails(pts[0].index);}
+    }
+  });
+}
+function renderIrradianceChart(productionData){
+  const ctx=document.getElementById('irradianceChart').getContext('2d');
+  if (myIrradianceChart) myIrradianceChart.destroy();
+  myIrradianceChart=new Chart(ctx,{type:'line',
+    data:{labels:productionData.map(d=>`${d.hour}:00`),datasets:[{label:'Slnečný svit (GHI/POA)',data:productionData.map(d=>d.ghi),borderColor:'rgb(249,191,57)',backgroundColor:'rgba(249,191,57,.2)',tension:.4,fill:true}]},
+    options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,title:{display:true,text:'GHI (W/m²)'}},x:{title:{display:true,text:'Čas'}}},plugins:{legend:{display:false}},
+      onClick:(e)=>{const pts=myIrradianceChart.getElementsAtEventForMode(e,'nearest',{intersect:true},false); if(pts.length) showHourlyDetails(pts[0].index);}
+    }
+  });
+}
+function renderResultsTable(result, location, savings, date){
+  const body=document.getElementById('results-table-body'); body.innerHTML='';
+  if (result.startHour===-1){ body.innerHTML=`<tr><td colspan="8" class="p-2 text-center text-gray-500">Žiadne výsledky pre dané parametre.</td></tr>`; return; }
+  const endHour=result.startHour+result.duration;
+  body.innerHTML=`
+    <tr class="hover:bg-gray-50 transition-colors duration-200">
+      <td class="p-2 font-medium text-gray-900">${location}</td>
+      <td class="p-2 text-gray-700">${date}</td>
+      <td class="p-2 text-gray-700">${result.duration}</td>
+      <td class="p-2 text-gray-700">${String(result.startHour).padStart(2,'0')}:00</td>
+      <td class="p-2 text-gray-700">${String(endHour).padStart(2,'0')}:00</td>
+      <td class="p-2 font-semibold text-blue-600">${result.totalProduction.toFixed(2)} kWh</td>
+      <td class="p-2 font-semibold text-orange-500">${result.averagePrice.toFixed(2)} €/MWh</td>
+      <td class="p-2 font-semibold text-green-600">${savings.toFixed(2)} €</td>
+    </tr>`;
+}
+function renderOptimalWindowTable(bestWindow, prices){
+  const wrap=document.getElementById('optimal-window-details');
+  const body=document.getElementById('optimal-window-table');
+  body.innerHTML='';
+  if (!prices || bestWindow.startHour===-1){ wrap.classList.add('hidden'); return; }
+  for (let i=0;i<bestWindow.duration;i++){
+    const h=bestWindow.startHour+i;
+    const base=prices[h];
+    const b=buyPrice(base);
+    const s=sellPrice(base);
+    const label=`${String(h).padStart(2,'0')}:00–${String(h+1).padStart(2,'0')}:00`;
+    body.innerHTML += `
+      <tr class="hover:bg-gray-50">
+        <td class="p-2 text-gray-700">${label}</td>
+        <td class="p-2 text-gray-700">${base.toFixed(2)} €/MWh</td>
+        <td class="p-2 text-gray-700">${b.toFixed(2)} €/MWh</td>
+        <td class="p-2 text-gray-700">${s.toFixed(2)} €/MWh</td>
+      </tr>`;
+  }
+  wrap.classList.remove('hidden');
+}
+function showHourlyDetails(idx){
+  const el=document.getElementById('hourly-details'); const d=hourlyProductionData[idx]; if(!d){ el.classList.add('hidden'); return; }
+  document.getElementById('detail-hour').textContent = `${d.hour}:00 - ${d.hour+1}:00`;
+  document.getElementById('detail-price').textContent = (d.price==null)?'—':d.price.toFixed(2);
+  document.getElementById('detail-production').textContent = d.production.toFixed(2);
+  document.getElementById('detail-ghi').textContent = d.ghi.toFixed(2);
+  document.getElementById('detail-clouds').textContent = d.clouds ?? 0;
+  document.getElementById('detail-temp').textContent = (d.temp ?? 0).toFixed(1);
+  const add=document.getElementById('detail-additives');
+  if (d.price!=null && useAdditives()){
+    add.innerHTML = `<em>Buy (s aditívom): ${buyPrice(d.price).toFixed(2)} €/MWh, Sell (s aditívom): ${sellPrice(d.price).toFixed(2)} €/MWh</em>`;
+  } else add.innerHTML='';
+  el.classList.remove('hidden');
+}
+
+/* ===== Hlavný render ===== */
+async function fetchDataAndRender(){
+  const location=document.getElementById('location').value;
+  const selectedDate=getSelectedDate();
+  const selectedDuration=getSelectedDuration();
+  const consPerHour = getConsumptionPerHour();
+
+  document.getElementById('cost-header').textContent =
+    `Prehľad nákladov pri spotrebe ${consPerHour} kWh/hod`;
+
+  const loadingEl=document.getElementById('loading');
+  const errorEl=document.getElementById('error-message');
+  const resultsEl=document.getElementById('results-container');
+
+  loadingEl.classList.remove('hidden'); startLoadingAnim();
+  errorEl.classList.add('hidden');
+  resultsEl.classList.add('hidden');
+  document.getElementById('hourly-details').classList.add('hidden');
+  document.getElementById('cost-summary').classList.add('hidden');
+  document.getElementById('daily-summary').classList.add('hidden');
+  document.getElementById('optimal-window-details').classList.add('hidden');
+  setOkteStatus('');
+
+  try{
+    /* 5-dňová predpoveď / výroba */
+    const loc=locations[location];
+    if (!allForecastData.city || allForecastData.city.coord.lat!==loc.lat){
+      const url=`https://api.openweathermap.org/data/2.5/forecast?lat=${loc.lat}&lon=${loc.lon}&units=metric&appid=${openWeatherApiKey}`;
+      const resp=await fetch(url);
+      if (!resp.ok) throw new Error(`Chyba pri sťahovaní počasia: ${resp.statusText}`);
+      allForecastData=await resp.json();
+
+      const sel=document.getElementById('forecastDate');
+      sel.innerHTML=''; const u=new Set(); allForecastData.list.forEach(i=>u.add(i.dt_txt.substring(0,10)));
+      Array.from(u).sort().forEach(d=>{ const o=document.createElement('option'); o.value=d; o.textContent=new Date(d).toLocaleDateString('sk-SK'); sel.appendChild(o); });
+      if (![...sel.options].some(o=>o.value===selectedDate)){
+        if (!userPickedDate && new Date().getHours()>=AUTO_FETCH_AFTER_HOUR) sel.value=tomorrowYmd();
+      } else sel.value=selectedDate;
+      highlightDateButtonsBySelect();
+
+      const pc=+document.getElementById('panelCount').value, pw=+document.getElementById('panelWattage').value;
+      const totalW=pc*pw;
+      processedFiveDayData=allForecastData.list.map(item=>{
+        const d=new Date(item.dt_txt);
+        const {production, ghi}=calculateFveProduction({temp:item.main.temp, clouds:item.clouds.all}, d.getHours(), totalW);
+        return {...item, production, ghi, temp:item.main.temp, clouds:item.clouds.all};
+      });
+      renderFiveDayForecastChart(processedFiveDayData);
+    }
+
+    const dateToProcess = getSelectedDate();
+    const dayData = processedFiveDayData.filter(i=>i.dt_txt.startsWith(dateToProcess));
+    if (!dayData.length) throw new Error(`Pre vybraný dátum ${dateToProcess} nie sú dostupné žiadne dáta.`);
+
+    // 24h raster
+    const fullHourlyData=[];
+    for (let h=0; h<24; h++){
+      const closest = dayData.reduce((p,c)=>{const ph=new Date(p.dt_txt).getHours(), ch=new Date(c.dt_txt).getHours(); return Math.abs(ch-h)<Math.abs(ph-h)?c:p;});
+      fullHourlyData.push({ date:new Date(`${dateToProcess}T${String(h).padStart(2,'0')}:00:00`), hour:h, temp:closest.temp, clouds:closest.clouds });
+    }
+
+    // Výroba
+    const pc=+document.getElementById('panelCount').value, pw=+document.getElementById('panelWattage').value;
+    const totalW=pc*pw;
+    const productionData=fullHourlyData.map(hd=>{ const {production, ghi}=calculateFveProduction(hd, hd.hour, totalW); return {...hd, production, ghi}; });
+
+    // CENY: ak „Pozajtra“ → null, inak obtainOktePrices + fallback na dnes
+    let pricesToUse=null;
+    if (dateToProcess!==dayAfterYmd()){
+      const res = await obtainOktePrices(dateToProcess);
+      pricesToUse = res.prices;
+      setOkteStatus(res.note);
+    } else {
+      setOkteStatus('Pozajtra: dostupná len predpoveď výroby (ceny OKTE zatiaľ nie).');
+    }
+
+    // Ulož do detailov
+    hourlyProductionData = productionData.map((it,idx)=>({ ...it, price: pricesToUse ? pricesToUse[idx] : null }));
+
+    const formattedDate=new Date(dateToProcess).toLocaleDateString('sk-SK');
+    document.getElementById('dateDisplay').textContent = `Dáta pre: ${formattedDate}`;
+
+    if (pricesToUse){
+      // optimálne okno
+      let bestWindow={ startHour:-1, duration:getSelectedDuration(), totalProduction:0, averagePrice:Infinity }, bestAvg=Infinity;
+      const startH=6, endH=18;
+      for (let i=startH;i<=endH-bestWindow.duration;i++){
+        let sP=0,sProd=0; for (let j=0;j<bestWindow.duration;j++){ sP += pricesToUse[i+j]; sProd += productionData[i+j].production; }
+        const avg=sP/bestWindow.duration; if (avg<bestAvg){ bestAvg=avg; bestWindow={startHour:i,duration:bestWindow.duration,totalProduction:sProd,averagePrice:avg}; }
+      }
+      if (bestWindow.startHour===-1){
+        bestAvg=Infinity; for (let i=0;i<=24-bestWindow.duration;i++){ let sP=0,sProd=0; for(let j=0;j<bestWindow.duration;j++){ sP+=pricesToUse[i+j]; sProd+=productionData[i+j].production; } const avg=sP/bestWindow.duration; if(avg<bestAvg){ bestAvg=avg; bestWindow={startHour:i,duration:bestWindow.duration,totalProduction:sProd,averagePrice:avg}; } }
+      }
+      const optimal = calculateCostsForWindow(bestWindow.startHour, bestWindow.duration, pricesToUse, productionData, consPerHour);
+      const sevenAM = calculateCostsForWindow(7, bestWindow.duration, pricesToUse, productionData, consPerHour);
+
+      // --- denné sumáre (výroba a hodnota za celý deň) ---
+      let totalFullDayProduction=0, totalFullDayValue=0;
+      productionData.forEach(h=> totalFullDayProduction += h.production );
+      // hodnota dňa: všetky hodiny (využitá energia za "buy", prebytky za "sell")
+      for (let h=0; h<24; h++){
+        const p=pricesToUse[h];
+        const prod=productionData[h].production;
+        const used=Math.min(prod, consPerHour);
+        const surplus=Math.max(0, prod - consPerHour);
+        totalFullDayValue += (used * buyPrice(p) + surplus * sellPrice(p))/1000;
+      }
+
+      // --- celodenný prebytok LEN mimo okna ( = celá výroba mimo okna; odber mimo okna = 0 ) ---
+      let fullDaySurplusKwh=0, fullDaySurplusValue=0;
+      for (let h=0; h<24; h++){
+        if (h>=bestWindow.startHour && h<bestWindow.startHour+bestWindow.duration) continue; // mimo okna
+        const p=pricesToUse[h];
+        const prod=productionData[h].production;      // všetko mimo okna je prebytok
+        fullDaySurplusKwh   += prod;
+        fullDaySurplusValue += (prod * sellPrice(p))/1000;
+      }
+
+      // Výstupy
+      document.getElementById('fullDayProductionDisplay').textContent = `${totalFullDayProduction.toFixed(2)} kWh`;
+      document.getElementById('fullDayValueDisplay').textContent      = fmtEUR(totalFullDayValue);
+      document.getElementById('fullDaySurplusKwhDisplay').textContent = `${fullDaySurplusKwh.toFixed(2)} kWh`;
+      document.getElementById('fullDaySurplusValueDisplay').textContent= fmtEUR(fullDaySurplusValue);
+
+      // Okno – sumár
+      document.getElementById('totalDailyProductionDisplay').textContent = `${optimal.totalProduction.toFixed(2)}`;
+      document.getElementById('realValueDisplay').textContent           = fmtEUR(optimal.realValueWithAdds);
+      document.getElementById('purchasedKwhDisplay').textContent        = `${optimal.totalPurchasedKwhInWindow.toFixed(2)}`;
+      document.getElementById('purchaseValueDisplay').textContent       = fmtEUR(optimal.purchaseValueWithAdds);
+      document.getElementById('surplusKwhDisplay').textContent          = `${optimal.surplusKwh.toFixed(2)}`;
+      document.getElementById('surplusValueDisplay').textContent        = fmtEUR(optimal.surplusValueWithAdds);
+
+      document.getElementById('cost-without-fve').textContent = fmtEUR(optimal.costWithoutFVE);
+      document.getElementById('cost-with-fve').textContent    = fmtEUR(optimal.costWithFVE);
+      document.getElementById('cost-at-7am').textContent      = fmtEUR(sevenAM.costWithFVE);
+
+      renderResultsTable(bestWindow, location, optimal.savings, formattedDate);
+      renderOptimalWindowTable(bestWindow, pricesToUse);
+      renderCombinedChart(productionData, pricesToUse, bestWindow);
+      renderProductionChart(productionData);
+      renderPriceChart(pricesToUse, productionData);
+      renderIrradianceChart(productionData);
+
+      document.getElementById('cost-summary').classList.remove('hidden');
+      document.getElementById('daily-summary').classList.remove('hidden');
+
+    } else {
+      // Bez cien OKTE – bez okna, bez hodnôt €
+      const consPerHourOnly = getConsumptionPerHour();
+      let totalFullDayProduction=0, fullDaySurplusKwh=0;
+      productionData.forEach(h=> {
+        totalFullDayProduction += h.production;
+        fullDaySurplusKwh += Math.max(0, h.production - consPerHourOnly); // celý deň (nemáme okno)
+      });
+      document.getElementById('fullDayProductionDisplay').textContent = `${totalFullDayProduction.toFixed(2)} kWh`;
+      document.getElementById('fullDayValueDisplay').textContent      = `--`;
+      document.getElementById('fullDaySurplusKwhDisplay').textContent = `${fullDaySurplusKwh.toFixed(2)} kWh`;
+      document.getElementById('fullDaySurplusValueDisplay').textContent= `--`;
+
+      const body=document.getElementById('results-table-body');
+      body.innerHTML = `<tr><td colspan="8" class="p-2 text-center text-gray-500">Bez cien OKTE (zajtrajšok nedostupný a dnes sa nepodarilo načítať / použite XLS export).</td></tr>`;
+      document.getElementById('optimal-window-details').classList.add('hidden');
+      if (myCombinedChart){ myCombinedChart.destroy(); myCombinedChart=null; }
+      if (myPriceChart){ myPriceChart.destroy(); myPriceChart=null; }
+      renderProductionChart(productionData);
+      renderIrradianceChart(productionData);
+    }
+
+    resultsEl.classList.remove('hidden');
+    loadingEl.classList.add('hidden'); stopLoadingAnim();
+
+  }catch(err){
+    document.getElementById('error-message').textContent = `Nepodarilo sa stiahnuť/spracovať dáta: ${err.message}`;
+    document.getElementById('error-message').classList.remove('hidden');
+    loadingEl.classList.add('hidden'); stopLoadingAnim();
+    console.error(err);
+  } finally {
+    forceOkteFetchNext=false;
+  }
+}
+
+/* ===== UI ===== */
+document.getElementById('location').addEventListener('change', ()=>{ updatePanelInputs(); allForecastData={}; fetchDataAndRender(); });
+document.getElementById('forecastDate').addEventListener('change', ()=>{ userPickedDate=true; highlightDateButtonsBySelect(); fetchDataAndRender(); });
+
+document.getElementById('btnToday').addEventListener('click', async ()=>{
+  userPickedDate=true; document.getElementById('forecastDate').value=todayYmd(); setActiveDateBtn('today'); await fetchDataAndRender();
+});
+document.getElementById('btnTomorrow').addEventListener('click', async ()=>{
+  userPickedDate=true; document.getElementById('forecastDate').value=tomorrowYmd(); setActiveDateBtn('tomorrow'); await fetchDataAndRender();
+});
+document.getElementById('btnDayAfter').addEventListener('click', async ()=>{
+  userPickedDate=true; document.getElementById('forecastDate').value=dayAfterYmd(); setActiveDateBtn('dayafter'); await fetchDataAndRender();
+});
+
+document.getElementById('duration-buttons').addEventListener('click',(e)=>{
+  const btn=e.target.closest('button.duration-btn'); if(!btn) return;
+  clearCustomInput(); activateButton(btn); fetchDataAndRender();
+});
+document.getElementById('customDuration').addEventListener('input',(e)=>{
+  document.querySelectorAll('.duration-btn').forEach(b=>{ b.classList.remove('bg-blue-600','text-white','scale-105'); b.classList.add('bg-gray-200','text-gray-700','hover:bg-gray-300'); });
+  if (e.target.value>0 && e.target.value<=24) fetchDataAndRender();
+});
+
+document.getElementById('consumptionKw').addEventListener('input', ()=>{ fetchDataAndRender(); });
+
+document.getElementById('btnOpenOkte').addEventListener('click', ()=> window.open('https://www.okte.sk/sk/kratkodoby-trh/zverejnenie-udajov-dt/celkove-vysledky-dt/','_blank'));
+document.getElementById('okteFile').addEventListener('change', async (e)=>{
+  const f=e.target.files[0], fs=document.getElementById('file-status');
+  if (!f){ fs.textContent="Žiadny súbor nebol nahratý."; oktePricesFromXlsx=null; fetchDataAndRender(); return; }
+  fs.textContent=`Spracovávam súbor: ${f.name}…`; fs.classList.remove('text-green-700','text-red-700'); fs.classList.add('text-gray-500');
+  try{
+    oktePricesFromXlsx = await parseXlsxPrices(f);
+    fs.textContent=`Súbor "${f.name}" bol úspešne spracovaný!`; fs.classList.remove('text-gray-500','text-red-700'); fs.classList.add('text-green-700');
+    fetchDataAndRender();
+  }catch(err){
+    fs.textContent=`Chyba pri nahrávaní súboru: ${err.message}`; fs.classList.remove('text-green-700','text-gray-500'); fs.classList.add('text-red-700');
+    oktePricesFromXlsx=null; fetchDataAndRender();
+  }
+});
+document.getElementById('btnRefreshOkte').addEventListener('click', async ()=>{
+  delete okteCache[getSelectedDate()];
+  delete okteCache[todayYmd()];
+  forceOkteFetchNext=true;
+  await fetchDataAndRender();
+});
+document.getElementById('btnExportXlsx').addEventListener('click', ()=>{
+  const d=getSelectedDate(); const src=okteCache[d] || oktePricesFromXlsx;
+  if (!src){ alert('Najprv načítajte ceny (OKTE alebo XLS).'); return; }
+  exportPricesToXlsx(d, src);
+});
+
+/* Modal */
+const howtoModal=document.getElementById('howtoModal');
+document.getElementById('btnHowTo').addEventListener('click',()=>howtoModal.classList.remove('hidden'));
+document.getElementById('btnHowToClose').addEventListener('click',()=>howtoModal.classList.add('hidden'));
+document.getElementById('btnHowToOk').addEventListener('click',()=>howtoModal.classList.add('hidden'));
+
+/* Panely – úprava vstupov pri zmene lokality */
+function updatePanelInputs(){
+  const sel=document.getElementById('location').value;
+  const cnt=document.getElementById('panelCount'), wp=document.getElementById('panelWattage');
+  if (sel==='Slovetra'){ cnt.value=SLOVETRA_CONF.panelCount; wp.value=SLOVETRA_CONF.panelWp; }
+  else { const loc=locations[sel]; const panelCount=Math.round((loc.totalKw*1000)/fveSystemParams.panelWattage); cnt.value=panelCount; wp.value=fveSystemParams.panelWattage; }
+}
+
+/* XLSX parser + export */
+function parseXlsxPrices(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=e=>{
+      try{
+        const data=new Uint8Array(e.target.result);
+        const wb=XLSX.read(data,{type:'array'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        const json=XLSX.utils.sheet_to_json(ws,{defval:""});
+        if(!json||!json.length){ reject(new Error("Súbor je prázdny alebo má neplatný formát.")); return; }
+        let priceCol=null;
+        for (const k of Object.keys(json[0])) if (k.trim().toLowerCase().includes('cena sk')) { priceCol=k; break; }
+        if(!priceCol){ reject(new Error("Nenašiel sa stĺpec s hlavičkou obsahujúcou 'Cena SK'.")); return; }
+        const prices=[];
+        for (const row of json){
+          const s=String(row[priceCol]).replace(',','.');
+          const v=parseFloat(s);
+          if(Number.isFinite(v)) prices.push(v);
+        }
+        if (prices.length!==24){ reject(new Error(`Očakávam 24 hodinových dát, ale našiel som ${prices.length}.`)); return; }
+        resolve(prices);
+      }catch(err){ reject(new Error(`Chyba pri spracovaní súboru: ${err.message}`)); }
+    };
+    reader.onerror=()=>reject(new Error("Chyba pri čítaní súboru."));
+    reader.readAsArrayBuffer(file);
+  });
+}
+function exportPricesToXlsx(dateStr, prices){
+  const ws=XLSX.utils.aoa_to_sheet([['Hodina','Cena SK (€/MWh)'], ...prices.map((p,i)=>[`${String(i).padStart(2,'0')}:00`, p])]);
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'OKTE'); XLSX.writeFile(wb, `OKTE_${dateStr}.xlsx`);
+}
+
+/* Štart */
+window.onload = function(){
+  updatePanelInputs();
+  populateDateSelectorStatic();
+  fetchDataAndRender();
+};
+</script>
+</body>
+</html>
