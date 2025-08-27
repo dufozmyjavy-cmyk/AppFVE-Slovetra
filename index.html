@@ -109,7 +109,7 @@
     <p id="file-status" class="text-xs text-gray-500 mt-1"></p>
   </div>
 
-  <div id="loading" class="hidden w-full max-w-4xl p-4 bg-white rounded-xl shadow-2xl text-center text-sm text-gray-500">Načítavam dáta...</div>
+  <div id="loading" class="hidden w-full max-w-4xl p-4 bg-white rounded-xl shadow-2xl text-center text-sm text-gray-500">Načítavam dáta... <span id="loading-anim" class="inline-block ml-1">⚡🏭</span></div>
   <div id="error-message" class="hidden w-full max-w-4xl p-4 bg-red-100 text-red-700 rounded-xl text-center text-sm"></div>
 
   <div id="results-container" class="hidden w-full max-w-4xl bg-white rounded-xl shadow-2xl p-3 sm:p-5">
@@ -333,24 +333,28 @@ let allForecastData={}, processedFiveDayData=[], hourlyProductionData=[];
 
 /* ===== Helpery ===== */
 
-/* ===== Loading anim ===== */
+/* ===== Loading anim (safe) ===== */
 let __loadingAnimTimer = null;
 function startLoadingAnim(){
-  const el = document.getElementById('loading-anim');
-  if (!el) return;
-  clearInterval(__loadingAnimTimer);
-  let on = true;
-  __loadingAnimTimer = setInterval(()=>{
-    on = !on;
-    el.textContent = on ? '⚡🏭' : '🏭⚡';
-    el.style.opacity = on ? '1' : '0.35';
-  }, 500);
+  try{
+    const el = document.getElementById('loading-anim');
+    if (!el) return;
+    clearInterval(__loadingAnimTimer);
+    let on = true;
+    __loadingAnimTimer = setInterval(()=>{
+      on = !on;
+      el.textContent = on ? '⚡🏭' : '🏭⚡';
+      el.style.opacity = on ? '1' : '0.35';
+    }, 500);
+  }catch(_e){}
 }
 function stopLoadingAnim(){
-  clearInterval(__loadingAnimTimer);
-  __loadingAnimTimer = null;
-  const el = document.getElementById('loading-anim');
-  if (el){ el.textContent = '⚡🏭'; el.style.opacity = '1'; }
+  try{
+    clearInterval(__loadingAnimTimer);
+    __loadingAnimTimer = null;
+    const el = document.getElementById('loading-anim');
+    if (el){ el.textContent = '⚡🏭'; el.style.opacity = '1'; }
+  }catch(_e){}
 }
 
 function isValid24(arr){ return Array.isArray(arr) && arr.length===24 && arr.every(v=>Number.isFinite(v)); }
@@ -694,7 +698,7 @@ async function fetchDataAndRender(){
   const errorEl=document.getElementById('error-message');
   const resultsEl=document.getElementById('results-container');
 
-  loadingEl.classList.remove('hidden'); startLoadingAnim();
+  loadingEl.classList.remove('hidden'); try{ startLoadingAnim(); }catch(_e){}
   errorEl.classList.add('hidden');
   resultsEl.classList.add('hidden');
   document.getElementById('hourly-details').classList.add('hidden');
@@ -849,12 +853,12 @@ async function fetchDataAndRender(){
     }
 
     resultsEl.classList.remove('hidden');
-    loadingEl.classList.add('hidden'); stopLoadingAnim();
+    loadingEl.classList.add('hidden'); try{ stopLoadingAnim(); }catch(_e){}
 
   }catch(err){
     document.getElementById('error-message').textContent = `Nepodarilo sa stiahnuť/spracovať dáta: ${err.message}`;
     document.getElementById('error-message').classList.remove('hidden');
-    loadingEl.classList.add('hidden'); stopLoadingAnim();
+    loadingEl.classList.add('hidden'); try{ stopLoadingAnim(); }catch(_e){}
     console.error(err);
   } finally {
     forceOkteFetchNext=false;
